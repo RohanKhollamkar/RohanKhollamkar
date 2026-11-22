@@ -47,6 +47,26 @@
       "label": "IAM-AGENT · MCP SENTRY",
       "caption": "identity · permissions · delegation · audit"
     },
+    "voice-agent": {
+      "title": "Voice Agent",
+      "eyebrow": "VOICE AI · LOOP ENGINEERING · EVALS · 2026",
+      "tagline": "A configurable ASR → LLM → TTS voice agent, built out as a collections bot that survives interruptions, Hinglish and compliance traps.",
+      "builtLabel": "WHY",
+      "built": "a voice demo that works once is not an agent",
+      "compare": [
+        ["One prompt + TTS", "talks over the customer, drifts off script"],
+        ["Voice Agent", "47% → 2% failed checks across 24 scenarios"]
+      ],
+      "features": [
+        { "title": "Barge-in handled", "text": "customer cuts in, the bot stops, re-listens, keeps the thread" },
+        { "title": "Guardrails inline", "text": "no balance before OTP, scripted disclosure, human hand-off" },
+        { "title": "Proven on evals", "text": "19 scenarios plus 5 held out, code checks and an LLM judge" }
+      ],
+      "tags": ["Pipecat", "Sarvam STT", "ElevenLabs TTS", "Kimi K3.1 Pro", "Barge-in", "LLM evals"],
+      "visual": "voice",
+      "label": "VOICE AGENT · THE LOOP",
+      "caption": "hinglish · compliance · human hand-off · audit trail"
+    },
     "_example": {
       "title": "Display Title",
       "eyebrow": "AI · AGENTS · 2026",

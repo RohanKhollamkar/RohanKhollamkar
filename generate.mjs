@@ -423,8 +423,74 @@ function visSentry() {
       ${transport(250, 1, 'HTTP', 'production · reverse proxy / gateway · mTLS')}`;
 }
 
-const DRAW = { network: visNetwork, documents: visDocuments, flow: visFlow, pipeline: visPipeline, storyboard: visStoryboard, sentry: visSentry };
-const BIG = new Set(['storyboard', 'sentry']); // visuals with small text, drawn on a larger panel
+// voice: one call turn through the loop - a clean pass, then the same turn interrupted
+function visVoice() {
+  const P1 = 8, T = P1 * 2;                     // seconds per pass, per loop
+  const f = t => (t / T).toFixed(4);
+  const anim = wins => {                        // visible only inside the given [from, to] windows
+    const vals = ['0'], keys = ['0'];
+    for (const [a, b] of wins) { vals.push('0', '1', '1', '0'); keys.push(f(a), f(a + 0.15), f(b), f(b + 0.15)); }
+    vals.push('0'); keys.push('1');
+    return `<animate attributeName="opacity" dur="${T}s" repeatCount="indefinite" values="${vals.join(';')}" keyTimes="${keys.join(';')}"/>`;
+  };
+  const both = at => anim([[at, P1 - 0.6], [at + P1, T - 0.6]]);    // in both passes
+  const pass = (n, at) => anim([[at + n * P1, (n + 1) * P1 - 0.6]]); // only in pass n (0 = clean, 1 = barge-in)
+  const OK = '#8fd6a8', AMBER = '#ffc857';      // amber = the hard path
+  const box = (x, y, w, h, strong) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${strong ? '#2a1622' : PANEL_BG}" stroke="${ROSE}" stroke-opacity="${strong ? 1 : 0.75}" stroke-width="${strong ? 1.4 : 1}"/>`;
+  const chip = (x, y, w, t, c) => `<rect x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-opacity=".7"/><text x="${x + w / 2}" y="${y + 10.2}" class="mono" font-size="8" font-weight="700" fill="${c}" text-anchor="middle">${t}</text>`;
+  const down = (x, y1, y2) => `<path class="dash" d="M${x} ${y1} V${y2 - 2}" fill="none" stroke="${ROSE}" stroke-opacity=".8" stroke-dasharray="3 4"/><path d="M${x - 3} ${y2 - 4.5} L${x} ${y2} L${x + 3} ${y2 - 4.5}" fill="none" stroke="${ROSE}" stroke-opacity=".8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  // one row per stage of the turn: [stage, right label per pass, status colour per pass]
+  const stages = [
+    ['STT · Sarvam', ['hinglish + noise', 'cuts in mid-reply'], [OK, OK]],
+    ['LLM · Kimi K3.1 Pro', ['plans the reply', 'tool · verify_otp'], [OK, OK]],
+    ['Guardrails', ['disclosure said', 'no balance pre-OTP'], [OK, AMBER]],
+    ['TTS · ElevenLabs', ['speaks', 'stopped · re-listens'], [OK, AMBER]],
+  ];
+  const at = k => 1 + k * 0.85;                 // when stage k completes, within a pass
+  const rows = stages.map(([name, right, colour], k) => {
+    const y = 106 + k * 17, mid = y - 3;
+    const mark = (n, c) => `<g>${pass(n, at(k))}<circle cx="299" cy="${mid}" r="3.2" fill="${c}"/>${c === OK
+      ? `<path d="M297.3 ${mid} L298.6 ${mid + 1.4} L300.9 ${mid - 1.5}" fill="none" stroke="#14070d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<path d="M299 ${mid - 1.6} V${mid + 0.4}" stroke="#14070d" stroke-width="1" stroke-linecap="round"/><circle cx="299" cy="${mid + 1.7}" r=".55" fill="#14070d"/>`}</g>`;
+    return `<rect x="26" y="${y - 9.5}" width="284" height="13" rx="3" fill="${PANEL_BG}" stroke="${ROSE_DIM}" stroke-opacity=".45"/>
+      <rect x="26" y="${y - 9.5}" width="284" height="13" rx="3" fill="${ROSE}" fill-opacity=".16" stroke="${ROSE}" stroke-opacity=".8">${both(at(k))}</rect>
+      <text x="33" y="${y}" class="mono" font-size="8.5" fill="${MUTED}">${k + 1}</text>
+      <text x="46" y="${y}" class="mono" font-size="8.5" fill="${TEXT}">${name}</text>
+      <text x="286" y="${y}" class="mono" font-size="8" fill="${MUTED}" text-anchor="end">${right[0]}${pass(0, at(k))}</text>
+      <text x="286" y="${y}" class="mono" font-size="8" ${colour[1] === AMBER ? `font-weight="700" fill="${AMBER}"` : `fill="${MUTED}"`} text-anchor="end">${right[1]}${pass(1, at(k))}</text>
+      <circle cx="299" cy="${mid}" r="3.2" fill="none" stroke="${ROSE_DIM}" stroke-opacity=".7"/>
+      ${mark(0, colour[0])}${mark(1, colour[1])}`;
+  }).join('');
+
+  const note = (y, n, tag, text, c) => `<text x="18" y="${y}" class="mono" font-size="8" font-weight="700" fill="${ROSE_DIM}">${tag}</text><text x="76" y="${y}" class="mono" font-size="8" fill="${MUTED}" fill-opacity=".75">${text}</text>
+      <g>${pass(n, 0.2)}<rect x="12" y="${y - 9}" width="312" height="12.5" rx="3" fill="${c}" fill-opacity=".12"/><text x="18" y="${y}" class="mono" font-size="8" font-weight="700" fill="${c}">${tag}</text><text x="76" y="${y}" class="mono" font-size="8" fill="${TEXT}">${text}</text></g>`;
+
+  return `<g class="blink">${box(18, 38, 300, 22, false)}</g>
+      <text x="27" y="52.5" class="mono" font-size="9.5" fill="${TEXT}">CUSTOMER</text>
+      <text x="310" y="52.5" class="mono" font-size="8.5" fill="${MUTED}" text-anchor="end">“kal UPI se kar dunga”${pass(0, 0.2)}</text>
+      <text x="310" y="52.5" class="mono" font-size="8.5" font-weight="700" fill="${AMBER}" text-anchor="end">“ruko — balance batao”${pass(1, 0.2)}</text>
+      ${down(168, 60, 78)}
+      <text x="178" y="72" class="mono" font-size="8" fill="${MUTED}">speech in</text>
+      <rect x="18" y="78" width="300" height="100" rx="8" fill="#2a1622" fill-opacity=".55" stroke="${ROSE}" stroke-width="1.4"/>
+      <text x="27" y="91" class="mono" font-size="8.5" letter-spacing="1.6" font-weight="700" fill="${ROSE}">ONE TURN</text>
+      <text x="310" y="91" class="mono" font-size="7" letter-spacing=".4" fill="${MUTED}" text-anchor="end">MEDIAN REPLY 2.1s</text>
+      ${rows}
+      <g>${pass(1, 4.4)}<path d="M24 158 C 8 146, 8 118, 22 108" fill="none" stroke="${AMBER}" stroke-opacity=".9" stroke-dasharray="3 4"/><path d="M18.5 112 L22 107 L26.5 110.5" fill="none" stroke="${AMBER}" stroke-linecap="round" stroke-linejoin="round"/></g>
+      ${down(168, 178, 198)}
+      <g>${pass(0, 5.1)}${chip(176, 181, 92, 'OUTCOME + audit', OK)}</g>
+      <g>${pass(1, 5.1)}${chip(176, 181, 96, 'SAME CALL · resumes', AMBER)}</g>
+      ${box(18, 198, 300, 22, false)}
+      <rect x="18" y="198" width="300" height="22" rx="7" fill="${ROSE}" fill-opacity=".2" stroke="${ROSE}">${pass(0, 5.7)}</rect>
+      <text x="27" y="212.5" class="mono" font-size="9.5" fill="${TEXT}">WEBHOOK</text>
+      <text x="310" y="212.5" class="mono" font-size="8" fill="${MUTED}" text-anchor="end">promise_to_pay · 23 Nov${pass(0, 5.7)}</text>
+      <text x="310" y="212.5" class="mono" font-size="8" fill="${MUTED}" text-anchor="end">one outcome per call${pass(1, 5.7)}</text>
+      ${note(238, 0, 'COMPLIANCE', 'scripted disclosure · no balance before OTP', ROSE)}
+      ${note(252, 1, 'BARGE-IN', 'bot stops mid-sentence, re-listens, keeps context', AMBER)}`;
+}
+
+const DRAW = { network: visNetwork, documents: visDocuments, flow: visFlow, pipeline: visPipeline, storyboard: visStoryboard, sentry: visSentry, voice: visVoice };
+const BIG = new Set(['storyboard', 'sentry', 'voice']); // visuals with small text, drawn on a larger panel
 
 // ---------- card ----------
 function render(m) {
