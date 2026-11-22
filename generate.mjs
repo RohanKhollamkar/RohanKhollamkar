@@ -5,6 +5,7 @@
 //
 // Env:   GH_USER (default RohanKhollamkar), SHOWCASE_MODE (pinned|include|recent),
 //        REPO_COUNT (recent mode only; default: config.count or 2),
+//        config "order": display order, newest first, whatever the pin order is.
 //        EXCLUDE (comma-separated repo names), GITHUB_TOKEN (optional, raises API rate limit)
 // Files: showcase.config.json  optional per-repo overrides (title, tagline, stats, tags, visual ...)
 //        README.md             must contain <!--SHOWCASE:START--> ... <!--SHOWCASE:END-->
@@ -22,6 +23,8 @@ const COUNT = Number(process.env.REPO_COUNT || CONFIG.count || 2);
 // explicit list below) or 'recent' (whatever was pushed last - the old behaviour).
 const MODE = String(process.env.SHOWCASE_MODE || CONFIG.mode || 'pinned').toLowerCase();
 const INCLUDE = (CONFIG.include || []).map(s => String(s).trim()).filter(Boolean);
+// Display order, newest work first. Repos not named here keep their own order, after these.
+const ORDER = (CONFIG.order || []).map(s => String(s).trim().toLowerCase()).filter(Boolean);
 const EXCLUDE = [...(CONFIG.exclude || []), ...(process.env.EXCLUDE || '').split(',')]
   .map(s => s.trim().toLowerCase()).filter(Boolean);
 const OVERRIDES = Object.fromEntries(
@@ -105,11 +108,15 @@ async function fetchRepos() {
   }
 
   const explicit = MODE !== 'recent';
+  const rank = r => { const i = ORDER.indexOf(r.name.toLowerCase()); return i === -1 ? ORDER.length : i; };
   return list
     .filter(r => r && !r.archived && !r.private)
     .filter(r => explicit || !r.fork)                        // an explicitly chosen fork is fine
     .filter(r => r.name.toLowerCase() !== USER.toLowerCase()) // skip the profile repo itself
     .filter(r => !EXCLUDE.includes(r.name.toLowerCase()))
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)      // "order" first, then as they came
+    .map(({ r }) => r)
     .slice(0, limit);
 }
 
