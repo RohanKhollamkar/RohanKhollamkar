@@ -5,6 +5,8 @@
 <a href="https://www.linkedin.com/in/rohankhollamkar/"><img src="assets/btn-linkedin.svg" alt="LinkedIn" ></a>
 <a href="mailto:rohankhollamkar@gmail.com"><img src="assets/btn-email.svg" alt="Email" ></a>
 
+<a href="https://www.toptal.com/product-managers/resume/rohan-khollamkar#xnGmQ6"><img src="assets/toptal-badge.svg" alt="Toptal — Top 3% Talent · Hire me" width="160"></a>
+
 <img src="assets/sec-about.svg" alt="About" width="100%">
 
 <img src="assets/about.svg" alt="About me" width="100%">
